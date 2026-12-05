@@ -2,7 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashPassword, isAuthenticated } from "../src/auth";
-import { canonicalRedirect, cleanup } from "../src/index";
+import { assetCacheControl, canonicalRedirect, cleanup } from "../src/index";
 import { createFormToken, MAX_FORM_AGE_MS } from "../src/spam";
 import { addDays, viennaDate, viennaTime } from "../src/time";
 
@@ -482,5 +482,31 @@ describe("production address", () => {
     expect(api!.headers.get("location")).toBe("https://psychotherapieberger.at/api/bookings");
     // Local development over HTTP is untouched.
     expect(canonicalRedirect(new Request("http://localhost:8787/"), env)).toBeNull();
+  });
+});
+
+describe("browser caching of static files", () => {
+  const cc = (path: string, type: string) => assetCacheControl(new URL(`https://booking.test${path}`), type);
+
+  it("keeps hashed files and fonts for a year", () => {
+    expect(cc("/site.css?v=0123456789", "text/css")).toBe("public, max-age=31536000, immutable");
+    expect(cc("/berger-logo.svg?v=0123456789", "image/svg+xml")).toContain("immutable");
+    expect(cc("/fonts/lora-latin.woff2", "font/woff2")).toContain("immutable");
+  });
+
+  it("keeps plain images for a day and always revalidates pages and unversioned code", () => {
+    expect(cc("/email/logo.png", "image/png")).toBe("public, max-age=86400");
+    expect(cc("/", "text/html; charset=utf-8")).toBeNull();
+    expect(cc("/?v=1", "text/html")).toBeNull();
+    expect(cc("/booking.js", "text/javascript")).toBeNull();
+  });
+
+  it("gives every page asset a content hash at build time", async () => {
+    const html = await (await call("/")).text();
+    const refs = [...html.matchAll(/(?:src|href)="([^"?#:]+\.(?:css|js|svg|avif))(\?v=[^"]*)?"/g)];
+    expect(refs.length).toBeGreaterThan(5);
+    for (const [, file, version] of refs) expect(version, file).toMatch(/^\?v=[0-9a-f]{10}$/);
+    // Fonts are loaded by the stylesheet under their plain path, so the preload must match it.
+    expect(html).toContain('href="fonts/lora-latin.woff2"');
   });
 });

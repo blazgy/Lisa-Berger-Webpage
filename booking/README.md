@@ -91,8 +91,10 @@ run the booking system, and `icons.js`, `booking.js` and `booking.css` only exis
 the mailboxes stay at netcup, and steps 1–7 below are done. They are kept as a record and for a
 future move. Later deployments are just `npm run deploy:production`.
 
-When a file that is cached for a long time changes (`site.css`, `booking.css`, `booking.js`, `admin.js`,
-`admin.css`, `icons.js`), raise its `?v=` number in the HTML that loads it.
+Browsers keep stylesheets, scripts and images for a year. That is safe because the build
+(`scripts/build-site.mjs`) adds `?v=<hash of the file's content>` to every such reference in the
+pages, so a changed file automatically gets a new address. The `?v=` numbers written in the HTML
+source are only placeholders.
 
 1. **Cloudflare account (done).** The live site lives in the practice's own Cloudflare account (she is
    the data controller); the developer is a member with the Administrator role. `wrangler.jsonc` pins

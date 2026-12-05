@@ -63,6 +63,20 @@ export function canonicalRedirect(request: Request, env: Env): Response | null {
   return Response.redirect(url.toString(), isRead ? 301 : 308);
 }
 
+/**
+ * How long a browser may keep a static file without asking again, or null to leave it alone.
+ * - Addresses with "?v=<content hash>" (added by scripts/build-site.mjs) and the font files never
+ *   change under the same address: one year.
+ * - Other images, e.g. the ones e-mails and link previews load by their plain address: one day.
+ * - Pages are always revalidated, so a new deployment is visible at once.
+ */
+export function assetCacheControl(url: URL, contentType: string): string | null {
+  if (contentType.includes("text/html")) return null;
+  if (url.searchParams.has("v") || url.pathname.startsWith("/fonts/")) return "public, max-age=31536000, immutable";
+  if (contentType.startsWith("image/")) return "public, max-age=86400";
+  return null;
+}
+
 /** Visible marker on every page of non-production environments. */
 class StagingBanner {
   constructor(private label: string) {}
@@ -181,7 +195,14 @@ export default {
       response.headers.set("x-robots-tag", "noindex, nofollow");
       response.headers.set("referrer-policy", "no-referrer");
     }
-    if (env.ENVIRONMENT !== "production" && (response.headers.get("content-type") || "").includes("text/html")) {
+    const contentType = response.headers.get("content-type") || "";
+    // Not in local development, where files change without a new address.
+    const cacheControl = env.ENVIRONMENT !== "development" && response.ok ? assetCacheControl(url, contentType) : null;
+    if (cacheControl) {
+      response = new Response(response.body, response);
+      response.headers.set("cache-control", cacheControl);
+    }
+    if (env.ENVIRONMENT !== "production" && contentType.includes("text/html")) {
       response = new HTMLRewriter()
         .on("body", new StagingBanner(env.ENVIRONMENT === "staging" ? "TESTUMGEBUNG – keine echten Buchungen" : "LOKALE ENTWICKLUNG"))
         // Keep test traffic out of the production web analytics.

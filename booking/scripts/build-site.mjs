@@ -1,5 +1,6 @@
 // Copies the public website (repo root) plus the booking pages into ./.site for the Worker.
 // Only an explicit allowlist is published, so docs, configs and git data never go online.
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,4 +44,20 @@ checkIconNames(
   readdirSync(out).filter((f) => /\.(html|js)$/.test(f)).map((f) => readFileSync(join(out, f), "utf8")),
 );
 writeFileSync(join(out, "icons.js"), buildIconsScript());
+
+// Every local stylesheet, script and image a page loads gets "?v=<hash of its content>". The Worker
+// lets browsers keep such addresses for a year (assetCacheControl in src/index.ts). When a file
+// changes, its address changes with it, so nobody is left with a stale copy and no version number
+// has to be raised by hand. Fonts are left out: the stylesheet loads them by their plain path.
+const contentHash = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 10);
+for (const page of readdirSync(out).filter((f) => f.endsWith(".html"))) {
+  const html = readFileSync(join(out, page), "utf8").replace(
+    /\b(src|href)="([^"?#:]+\.(?:css|js|svg|avif|webp|png))(?:\?v=[^"]*)?"/g,
+    (match, attr, ref) => {
+      const file = join(out, decodeURI(ref));
+      return existsSync(file) ? `${attr}="${ref}?v=${contentHash(file)}"` : match;
+    },
+  );
+  writeFileSync(join(out, page), html);
+}
 console.log("Site built into", out);
