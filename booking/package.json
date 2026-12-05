@@ -13,7 +13,8 @@
     "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production",
     "deploy:production": "npm run build:site && wrangler deploy --env production",
     "hash-password": "node scripts/hash-password.mjs",
-    "set-password": "node scripts/set-admin-password.mjs"
+    "set-password": "node scripts/set-admin-password.mjs",
+    "set-mail": "node scripts/set-mail-login.mjs"
   },
   "dependencies": {
     "worker-mailer": "^1.3.1"

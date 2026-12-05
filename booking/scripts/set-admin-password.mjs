@@ -6,11 +6,9 @@
 //   2. stores its hash as the ADMIN_PASSWORD_HASH secret with wrangler,
 //   3. logs in to the deployed dashboard with the password that was typed.
 // The password and the hash are never printed or written to disk.
-import { spawn } from "node:child_process";
 import { Resolver } from "node:dns/promises";
-import { readFileSync } from "node:fs";
 import https from "node:https";
-import { askHidden, hashPassword, MIN_PASSWORD_LENGTH } from "./password-lib.mjs";
+import { askHidden, environmentVars, hashPassword, MIN_PASSWORD_LENGTH, storeSecret } from "./password-lib.mjs";
 
 const envName = process.argv[2];
 const checkOnly = process.argv.includes("--check");
@@ -19,44 +17,7 @@ if (envName !== "production" && envName !== "staging") {
   process.exit(1);
 }
 
-/** Removes // and block comments from JSONC without touching "https://…" inside strings. */
-function stripJsonComments(text) {
-  let out = "";
-  let inString = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inString) {
-      out += c;
-      if (c === "\\") out += text[++i];
-      else if (c === '"') inString = false;
-    } else if (c === '"') {
-      inString = true;
-      out += c;
-    } else if (c === "/" && text[i + 1] === "/") {
-      while (i < text.length && text[i] !== "\n") i++;
-      out += "\n";
-    } else if (c === "/" && text[i + 1] === "*") {
-      i = text.indexOf("*/", i + 2) + 1;
-    } else {
-      out += c;
-    }
-  }
-  return out.replace(/,(\s*[}\]])/g, "$1");
-}
-
-const config = JSON.parse(stripJsonComments(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8")));
-const baseUrl = config.env[envName].vars.PUBLIC_BASE_URL.replace(/\/$/, "");
-
-function storeSecret(value) {
-  return new Promise((resolve, reject) => {
-    const child = spawn("npx", ["wrangler", "secret", "put", "ADMIN_PASSWORD_HASH", "--env", envName], {
-      stdio: ["pipe", "inherit", "inherit"],
-    });
-    child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`wrangler endete mit Code ${code}`))));
-    child.stdin.end(value);
-  });
-}
+const baseUrl = environmentVars(envName).PUBLIC_BASE_URL.replace(/\/$/, "");
 
 /** HTTPS request to the site, optionally to a fixed IP address (still with the right host name). */
 function request(path, { method = "GET", body, ip } = {}) {
@@ -152,7 +113,7 @@ if (first !== second) {
   process.exit(1);
 }
 
-await storeSecret(await hashPassword(first));
+await storeSecret(envName, "ADMIN_PASSWORD_HASH", await hashPassword(first));
 
 // The new secret is live within seconds; a few spaced attempts stay below the login rate limit.
 const ip = await findWorker();

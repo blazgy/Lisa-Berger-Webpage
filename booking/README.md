@@ -71,6 +71,11 @@ npm run set-password -- staging    # change the dashboard password and test the 
 `npm run set-password -- production` does the same for the live site; add `--check` to only test a
 password without changing anything.
 
+`npm run set-mail -- production` (or `staging`) sets the mailbox login for sending (`SMTP_USER`,
+`SMTP_PASSWORD`). It tries the login at the mail server first and stores it only if the server accepts
+it; `--check` only tests. If e-mails don't arrive, the dashboard's "E-Mails" list shows the server's
+error for each message.
+
 ## Admin sessions
 
 A login lasts 12 hours. It ends earlier when:
@@ -119,7 +124,7 @@ source are only placeholders.
 5. **Secrets:** the dashboard password with `npm run set-password -- production`; `SESSION_SECRET`
    with `openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET --env production` (it must be
    at least 32 characters); `SMTP_USER` and `SMTP_PASSWORD` (netcup mailbox `termine@`) with
-   `npx wrangler secret put <NAME> --env production`.
+   `npm run set-mail -- production`.
 6. **Deploy:** `npm run deploy:production`. Two things had to be done by hand in the dashboard first:
    open "Workers & Pages" once (creates the account's `workers.dev` name, needed for the scheduled
    jobs) and delete the `A`/`AAAA` records of `@` and `www` (a custom domain cannot take over
