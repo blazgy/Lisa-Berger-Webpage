@@ -1,13 +1,11 @@
 /*
  * Online-Terminbuchung – Praxis Lisa Berger
  * Opens from any element with [data-open-booking] (optionally data-service="<id>").
- * Talks to the booking Worker API (same origin by default, or data-api on the script tag).
+ * Talks to the booking API of the same site.
  */
 (function () {
   "use strict";
 
-  const script = document.currentScript;
-  const API = (script && script.dataset.api ? script.dataset.api : "").replace(/\/$/, "");
   const MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
   const WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
@@ -57,7 +55,7 @@
   }
 
   async function api(path, options) {
-    const res = await fetch(API + path, {
+    const res = await fetch(path, {
       ...options,
       headers: options && options.body ? { "content-type": "application/json" } : undefined,
     });

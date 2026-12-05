@@ -184,10 +184,6 @@ export async function saveEmailSettings(env: Env, s: EmailSettings): Promise<voi
   await env.DB.batch([
     ...rows.map(([k, v]) => stmt.bind(k, v)),
     ...templateStmts,
-    // Text fields of the first version, replaced by the editable templates.
-    del.bind("email_signature"),
-    del.bind("email_confirmation_note"),
-    del.bind("email_reminder_note"),
   ]);
 }
 

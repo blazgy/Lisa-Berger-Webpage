@@ -12,7 +12,6 @@ export interface Env {
   MAIL_FROM: string;
   SMTP_HOST: string;
   SMTP_PORT: string;
-  ALLOWED_ORIGINS: string;
 
   // Secrets (wrangler secret put / .dev.vars)
   ADMIN_PASSWORD_HASH: string;

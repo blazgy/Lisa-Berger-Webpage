@@ -47,9 +47,7 @@
     "PRACTICE_EMAIL": "info@psychotherapieberger.at",
     "MAIL_FROM": "termine@psychotherapieberger.at",
     "SMTP_HOST": "mx152d.netcup.net",
-    "SMTP_PORT": "465",
-    // Extra origins allowed to call the public API (comma-separated), e.g. the netcup-hosted site.
-    "ALLOWED_ORIGINS": ""
+    "SMTP_PORT": "465"
   },
 
   "env": {
@@ -78,8 +76,7 @@
         "PRACTICE_EMAIL": "info@psychotherapieberger.at",
         "MAIL_FROM": "termine@psychotherapieberger.at",
         "SMTP_HOST": "mx152d.netcup.net",
-        "SMTP_PORT": "465",
-        "ALLOWED_ORIGINS": ""
+        "SMTP_PORT": "465"
       }
     },
 
@@ -118,8 +115,7 @@
         "PRACTICE_EMAIL": "info@psychotherapieberger.at",
         "MAIL_FROM": "termine@psychotherapieberger.at",
         "SMTP_HOST": "mx152d.netcup.net",
-        "SMTP_PORT": "465",
-        "ALLOWED_ORIGINS": ""
+        "SMTP_PORT": "465"
       }
     }
   }

@@ -88,19 +88,6 @@ class StagingBanner {
   }
 }
 
-function corsHeaders(request: Request, env: Env): Record<string, string> {
-  const origin = request.headers.get("origin");
-  const allowed = env.ALLOWED_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean);
-  if (!origin || !allowed.includes(origin)) return {};
-  return {
-    "access-control-allow-origin": origin,
-    "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "content-type",
-    "access-control-max-age": "86400",
-    vary: "Origin",
-  };
-}
-
 async function routeApi(request: Request, env: Env, ctx: ExecutionContext, path: string): Promise<Response> {
   const method = request.method;
   let m: RegExpMatchArray | null;
@@ -172,22 +159,18 @@ export default {
     const redirect = canonicalRedirect(request, env);
     if (redirect) return redirect;
 
+    // The API is only ever called by this site's own pages, so no cross-origin (CORS) access is offered.
     if (path.startsWith("/api/")) {
-      const cors = path.startsWith("/api/admin/") ? {} : corsHeaders(request, env);
-      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
       let response: Response;
       try {
         response = await routeApi(request, env, ctx, path);
       } catch (err) {
         response = errorResponse(err);
       }
-      const res = withSecurityHeaders(response, env);
-      for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
-      return res;
+      return withSecurityHeaders(response, env);
     }
 
-    // Static site. Old Firebase-era login page is gone; the admin page has its own login.
-    if (path === "/login.html") return Response.redirect(new URL("/admin.html", url).toString(), 301);
+    // Static site
     let response = await env.ASSETS.fetch(request);
     if (path === "/admin.html" || path === "/termin.html" || path === "/admin" || path === "/termin") {
       response = new Response(response.body, response);
