@@ -542,6 +542,8 @@
 }
 
 .admin-dialog {
+    /* The global reset sets margin to 0, which would pin the dialog to the top left. */
+    margin: auto;
     border: 1px solid var(--swatch--sand);
     border-radius: 20px;
     padding: var(--space--3);
