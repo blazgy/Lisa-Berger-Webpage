@@ -23,6 +23,18 @@
     submitting: false,
   };
 
+  // The dialog's stylesheet is not needed to show the page, so it is loaded after it instead of
+  // blocking the first paint. open() waits for it, in case someone clicks very early.
+  const stylesReady = new Promise((resolve) => {
+    const href = document.currentScript && document.currentScript.dataset.css;
+    if (!href) return resolve();
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.onload = link.onerror = resolve;
+    document.head.append(link);
+  });
+
   // ------------------------------------------------------------------ helpers
 
   /** Create an element. Children may be strings (inserted as text, never HTML) or nodes. */
@@ -247,6 +259,7 @@
   // ------------------------------------------------------------------ flow
 
   async function open(preselectServiceId) {
+    await stylesReady;
     if (!dialog) build();
     dialog.showModal();
     refreshIcons();
@@ -447,7 +460,7 @@
       h("strong", null, state.service.name), h("br"),
       `${formatDateLong(slot.date)}, ${slot.time} Uhr`, h("br"),
       `${state.service.durationMin} Minuten · ${state.service.priceEur} €`, h("br"),
-      "Praxis: Unterstadtgries 1a/EG, 4840 Vöcklabruck",
+      state.config.practiceAddress,
     );
     showError(els.formError, "");
     showStep(3);
@@ -510,7 +523,7 @@
       els.success.replaceChildren(
         h("strong", null, `${booking.service.name} · ${booking.sessionKind}`), h("br"),
         `${formatDateLong(booking.date)}, ${booking.time} Uhr`, h("br"),
-        "Praxisgemeinschaft Vöcklapraxis, Unterstadtgries 1a/EG, 4840 Vöcklabruck", h("br"), h("br"),
+        state.config.practiceAddress, h("br"), h("br"),
         new Date(booking.cancelDeadline) > new Date()
           ? `Kostenfreie Online-Absage bis ${formatInstant(booking.cancelDeadline)}.`
           : "Da der Termin kurzfristig ist, ist eine kostenfreie Online-Absage nicht mehr möglich. Falls Sie verhindert sind, melden Sie sich bitte telefonisch oder per E-Mail.",

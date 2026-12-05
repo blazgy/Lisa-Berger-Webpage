@@ -355,47 +355,6 @@
     border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
-.nav-month-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--swatch--dark-text);
-    border-radius: 50%;
-    transition: all 0.2s ease;
-}
-
-.nav-month-btn:hover {
-    background: rgba(255, 255, 255, 0.6);
-    transform: scale(1.1);
-}
-
-.nav-month-btn:disabled {
-    color: #9ca3af;
-    cursor: not-allowed;
-    transform: none;
-    background: none;
-}
-
-.calendar-weekdays-header div {
-    text-transform: uppercase;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #6b7280;
-    text-align: center;
-    padding: 0.25rem 0;
-}
-
-.calendar-days-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr) !important;
-    gap: 0.35rem;
-    padding: 0.25rem 0;
-}
-
 .calendar-day-btn {
     background: rgba(255, 255, 255, 0.4);
     border: 1px solid rgba(255, 255, 255, 0.5);
@@ -412,14 +371,6 @@
     outline: none;
     aspect-ratio: 1;
     width: 100%;
-}
-
-.calendar-day-btn.empty-cell {
-    background: transparent !important;
-    border: none !important;
-    cursor: default !important;
-    pointer-events: none !important;
-    box-shadow: none !important;
 }
 
 .calendar-day-btn.unavailable {

@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashPassword, isAuthenticated } from "../src/auth";
 import { assetCacheControl, canonicalRedirect, cleanup } from "../src/index";
+import { PRACTICE_ADDRESS } from "../src/ics";
 import { createFormToken, MAX_FORM_AGE_MS } from "../src/spam";
 import { addDays, viennaDate, viennaTime } from "../src/time";
 
@@ -232,7 +233,9 @@ describe("client self-service cancellation", () => {
     const token = await latestManageToken();
 
     const view = (await (await call("/api/manage", { body: { token } })).json()) as { canCancel: boolean; status: string };
-    expect(view).toMatchObject({ canCancel: true, status: "confirmed" });
+    expect(view).toMatchObject({ canCancel: true, status: "confirmed", location: PRACTICE_ADDRESS });
+    // The pages take the practice address from the API, so it is written down once.
+    expect(await (await call("/api/config")).json()).toMatchObject({ practiceAddress: PRACTICE_ADDRESS });
 
     const cancel = await call("/api/manage/cancel", { body: { token } });
     expect(cancel.status).toBe(200);
@@ -297,6 +300,8 @@ describe("admin booking management", () => {
     const text = await feed.text();
     expect(text).toContain("SUMMARY:Spieltherapie: Anna Müller");
     expect(text).toContain("Folgetermin");
+    expect(text).toContain("STATUS:CONFIRMED");
+    expect(text.replace(/\r\n /g, "")).toContain("LOCATION:Praxisgemeinschaft Vöcklapraxis");
 
     expect((await call("/api/calendar/wrongwrongwrongwrongwrong.ics")).status).toBe(404);
 
@@ -508,5 +513,8 @@ describe("browser caching of static files", () => {
     for (const [, file, version] of refs) expect(version, file).toMatch(/^\?v=[0-9a-f]{10}$/);
     // Fonts are loaded by the stylesheet under their plain path, so the preload must match it.
     expect(html).toContain('href="fonts/lora-latin.woff2"');
+    // The booking stylesheet is loaded by booking.js after the page, not as a blocking <link>.
+    expect(html).not.toMatch(/<link[^>]+booking\.css/);
+    expect(html).toMatch(/data-css="booking\.css\?v=[0-9a-f]{10}"/);
   });
 });

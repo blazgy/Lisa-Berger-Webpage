@@ -11,7 +11,7 @@ import {
   type TemplateId,
   type Values,
 } from "./email-templates";
-import { buildCalendar, PRACTICE_ADDRESS } from "./ics";
+import { bookingUid, buildCalendar, PRACTICE_ADDRESS } from "./ics";
 import { addDays, formatViennaLong, viennaDate, viennaToUtc } from "./time";
 
 const MINUTE = 60_000;
@@ -399,7 +399,7 @@ export function clientConfirmationEmail(
   values.button = button(link, canStillCancel ? "Termin ansehen oder absagen" : "Termin ansehen");
   const ics = buildCalendar([
     {
-      uid: `${b.id}@psychotherapieberger.at`,
+      uid: bookingUid(b.id),
       start: b.start_at,
       end: b.end_at,
       summary: `${service.name} – Lisa Berger`,

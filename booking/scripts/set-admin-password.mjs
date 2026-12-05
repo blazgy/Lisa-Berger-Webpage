@@ -7,11 +7,10 @@
 //   3. logs in to the deployed dashboard with the password that was typed.
 // The password and the hash are never printed or written to disk.
 import { spawn } from "node:child_process";
-import { webcrypto as crypto } from "node:crypto";
 import { Resolver } from "node:dns/promises";
 import { readFileSync } from "node:fs";
 import https from "node:https";
-import { createInterface } from "node:readline";
+import { askHidden, hashPassword, MIN_PASSWORD_LENGTH } from "./password-lib.mjs";
 
 const envName = process.argv[2];
 const checkOnly = process.argv.includes("--check");
@@ -47,30 +46,6 @@ function stripJsonComments(text) {
 
 const config = JSON.parse(stripJsonComments(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8")));
 const baseUrl = config.env[envName].vars.PUBLIC_BASE_URL.replace(/\/$/, "");
-
-const b64url = (b) => Buffer.from(b).toString("base64url");
-
-async function hash(password, iterations = 100_000) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256);
-  return `pbkdf2$${iterations}$${b64url(salt)}$${b64url(new Uint8Array(bits))}`;
-}
-
-/** Asks a question on the terminal without showing what is typed. */
-function askHidden(prompt) {
-  return new Promise((resolve) => {
-    const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: true });
-    rl._writeToOutput = (text) => {
-      if (text.startsWith(prompt)) process.stderr.write(prompt);
-    };
-    rl.question(prompt, (answer) => {
-      rl.close();
-      process.stderr.write("\n");
-      resolve(answer);
-    });
-  });
-}
 
 function storeSecret(value) {
   return new Promise((resolve, reject) => {
@@ -167,8 +142,8 @@ if (checkOnly) {
 
 console.error(`Neues Dashboard-Passwort für ${envName} (${baseUrl})`);
 const first = await askHidden("Neues Passwort: ");
-if (first.length < 12) {
-  console.error("Bitte mindestens 12 Zeichen verwenden. Es wurde nichts geändert.");
+if (first.length < MIN_PASSWORD_LENGTH) {
+  console.error(`Bitte mindestens ${MIN_PASSWORD_LENGTH} Zeichen verwenden. Es wurde nichts geändert.`);
   process.exit(1);
 }
 const second = await askHidden("Passwort wiederholen: ");
@@ -177,7 +152,7 @@ if (first !== second) {
   process.exit(1);
 }
 
-await storeSecret(await hash(first));
+await storeSecret(await hashPassword(first));
 
 // The new secret is live within seconds; a few spaced attempts stay below the login rate limit.
 const ip = await findWorker();

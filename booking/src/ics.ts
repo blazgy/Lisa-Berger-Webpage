@@ -1,4 +1,5 @@
 /** Minimal RFC 5545 calendar generation. */
+import type { Booking } from "./env";
 
 export interface IcsEvent {
   uid: string;
@@ -12,6 +13,22 @@ export interface IcsEvent {
 }
 
 export const PRACTICE_ADDRESS = "Praxisgemeinschaft Vöcklapraxis, Unterstadtgries 1a/EG, 4840 Vöcklabruck";
+
+/** Stable calendar id of a booking, so updates and cancellations replace the same entry. */
+export const bookingUid = (bookingId: string) => `${bookingId}@psychotherapieberger.at`;
+
+/** Entry for the practice's own calendar (subscription feed and single download): who is coming. */
+export function practiceEvent(b: Booking, serviceName: string, kind: string): IcsEvent {
+  return {
+    uid: bookingUid(b.id),
+    start: b.start_at,
+    end: b.end_at,
+    summary: `${serviceName}: ${b.name}`,
+    description: [kind, b.phone ? `Tel. ${b.phone}` : "", b.email].filter(Boolean).join("\n"),
+    location: PRACTICE_ADDRESS,
+    status: b.status === "cancelled" ? "CANCELLED" : "CONFIRMED",
+  };
+}
 
 function icsDate(ms: number): string {
   return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");

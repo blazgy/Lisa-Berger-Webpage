@@ -41,7 +41,7 @@ import {
 } from "../email-templates";
 import type { Booking, Env, Service } from "../env";
 import { clientIp, enforceRateLimit, HttpError, json, newId, randomToken, readJson } from "../http";
-import { buildCalendar, PRACTICE_ADDRESS } from "../ics";
+import { buildCalendar, practiceEvent } from "../ics";
 import { addDays, DATE_RE, mondayOf, TIME_RE, viennaDate, viennaTime, viennaToUtc } from "../time";
 import { optionalString, requireString, validateEmail, validateId, validateInt } from "../validate";
 
@@ -137,17 +137,7 @@ export async function bookingIcs(env: Env, id: string): Promise<Response> {
   const booking = await getBooking(env, validateId(id));
   if (!booking) throw new HttpError(404, "Buchung nicht gefunden.", "not_found");
   const service = await getService(env, booking.service_id);
-  const ics = buildCalendar([
-    {
-      uid: `${booking.id}@psychotherapieberger.at`,
-      start: booking.start_at,
-      end: booking.end_at,
-      summary: `${service?.name ?? booking.service_id}: ${booking.name}`,
-      description: [kindLabel(booking.session_kind), booking.phone ? `Tel. ${booking.phone}` : "", booking.email].filter(Boolean).join("\n"),
-      location: PRACTICE_ADDRESS,
-      status: booking.status === "cancelled" ? "CANCELLED" : "CONFIRMED",
-    },
-  ]);
+  const ics = buildCalendar([practiceEvent(booking, service?.name ?? booking.service_id, kindLabel(booking.session_kind))]);
   return new Response(ics, {
     headers: {
       "content-type": "text/calendar; charset=utf-8",

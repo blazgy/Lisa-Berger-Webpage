@@ -10,7 +10,7 @@ import { getEmailSettings } from "../email-settings";
 import type { Booking, Env, Service } from "../env";
 import { cancelBooking, getBookingByTokenHash, getService, getSettings, listServices } from "../data";
 import { clientIp, enforceRateLimit, HttpError, json, newId, randomToken, readJson, sha256Hex } from "../http";
-import { buildCalendar, PRACTICE_ADDRESS } from "../ics";
+import { buildCalendar, PRACTICE_ADDRESS, practiceEvent } from "../ics";
 import { viennaDate, viennaTime } from "../time";
 import { checkBookingSpam, createFormToken } from "../spam";
 import { optionalString, validateEmail, validateId, validateName, validatePhone } from "../validate";
@@ -34,6 +34,8 @@ export async function getConfig(env: Env): Promise<Response> {
   return json({
     environment: env.ENVIRONMENT,
     cancelWindowHours: settings.cancel_window_hours,
+    // The pages show the address from here, so it is written down once (ics.ts).
+    practiceAddress: PRACTICE_ADDRESS,
   });
 }
 
@@ -205,6 +207,7 @@ function manageView(booking: Booking, service: Service, cancelWindowHours: numbe
     service: publicService(service),
     sessionKind: kindLabel(booking.session_kind),
     name: booking.name,
+    location: PRACTICE_ADDRESS,
     cancelDeadline: new Date(deadline).toISOString(),
     isPast: booking.start_at <= now,
     canCancel: booking.status === "confirmed" && now <= deadline,
@@ -258,14 +261,7 @@ export async function getCalendarFeed(env: Env, token: string): Promise<Response
     .bind(Date.now() - 30 * 24 * HOUR)
     .all<Booking & { service_name: string }>();
   const ics = buildCalendar(
-    results.map((b) => ({
-      uid: `${b.id}@psychotherapieberger.at`,
-      start: b.start_at,
-      end: b.end_at,
-      summary: `${b.service_name}: ${b.name}`,
-      description: [kindLabel(b.session_kind), b.phone ? `Tel. ${b.phone}` : "", b.email].filter(Boolean).join("\n"),
-      location: PRACTICE_ADDRESS,
-    })),
+    results.map((b) => practiceEvent(b, b.service_name, kindLabel(b.session_kind))),
     { name: "Praxis – Online-Buchungen" },
   );
   return new Response(ics, {

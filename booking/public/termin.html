@@ -83,7 +83,7 @@
                 line(details, b.service.name + " · " + b.sessionKind, null);
                 line(details, null, when(b.start));
                 line(details, null, b.service.durationMin + " Minuten · " + b.service.priceEur + " €");
-                line(details, null, "Praxisgemeinschaft Vöcklapraxis, Unterstadtgries 1a/EG, 4840 Vöcklabruck");
+                line(details, null, b.location);
 
                 var status = $("manage-status");
                 var actions = $("manage-actions");

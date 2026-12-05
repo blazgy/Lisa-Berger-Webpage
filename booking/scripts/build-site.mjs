@@ -52,7 +52,7 @@ writeFileSync(join(out, "icons.js"), buildIconsScript());
 const contentHash = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 10);
 for (const page of readdirSync(out).filter((f) => f.endsWith(".html"))) {
   const html = readFileSync(join(out, page), "utf8").replace(
-    /\b(src|href)="([^"?#:]+\.(?:css|js|svg|avif|webp|png))(?:\?v=[^"]*)?"/g,
+    /\b(src|href|data-css)="([^"?#:]+\.(?:css|js|svg|avif|webp|png))(?:\?v=[^"]*)?"/g,
     (match, attr, ref) => {
       const file = join(out, decodeURI(ref));
       return existsSync(file) ? `${attr}="${ref}?v=${contentHash(file)}"` : match;
