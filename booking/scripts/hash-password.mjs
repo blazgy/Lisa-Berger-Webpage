@@ -17,12 +17,17 @@ if (!process.stdin.isTTY) {
   for await (const chunk of process.stdin) data += chunk;
   console.log(await hash(data.replace(/\r?\n$/, "")));
 } else {
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  rl._writeToOutput = () => {};
-  process.stdout.write("Admin-Passwort: ");
-  rl.question("", async (pw) => {
+  // The prompt goes to stderr, so stdout carries nothing but the hash. That allows storing it
+  // without copy and paste:  H=$(node scripts/hash-password.mjs) && printf '%s' "$H" | wrangler secret put …
+  const rl = createInterface({ input: process.stdin, output: process.stderr, terminal: true });
+  // Show the prompt but never the typed characters (readline redraws "prompt + input" as one string).
+  const PROMPT = "Admin-Passwort: ";
+  rl._writeToOutput = (text) => {
+    if (text.startsWith(PROMPT)) process.stderr.write(PROMPT);
+  };
+  rl.question(PROMPT, async (pw) => {
     rl.close();
-    process.stdout.write("\n");
+    process.stderr.write("\n");
     if (pw.length < 12) {
       console.error("Bitte mindestens 12 Zeichen verwenden.");
       process.exit(1);

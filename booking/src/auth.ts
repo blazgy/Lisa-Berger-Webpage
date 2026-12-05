@@ -31,6 +31,21 @@ export async function verifyPassword(password: string, stored: string | undefine
   return timingSafeEqual(expected, actual);
 }
 
+/** Shape of the stored hash for diagnostics: format and lengths only, never the value. */
+export function describeStoredHash(stored: string | undefined) {
+  const [scheme, iterStr, salt, hash, ...rest] = (stored ?? "").split("$");
+  return {
+    present: !!stored,
+    length: stored?.length ?? 0,
+    scheme: scheme === "pbkdf2" ? "pbkdf2" : "other",
+    iterations: Number(iterStr) || 0,
+    saltChars: salt?.length ?? 0,
+    hashChars: hash?.length ?? 0,
+    extraParts: rest.length,
+    hasWhitespace: /\s/.test(stored ?? ""),
+  };
+}
+
 async function pbkdf2(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256);

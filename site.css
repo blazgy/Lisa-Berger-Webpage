@@ -59,6 +59,9 @@
     /* Colors */
     --swatch--sand: #F5DF9C;
     --swatch--sage: #B3DAB6;
+    /* Keyboard focus ring: a darker shade of the sage green, because the light sage does not
+       stand out enough against white (this shade has a 3.4:1 contrast). */
+    --swatch--focus: #4E9A57;
     --swatch--off-white: #F5F5F7;
     --swatch--white: #FFFFFF;
     --swatch--dark-text: #2B2B2B;
@@ -150,7 +153,7 @@ a {
 
 /* Focus States (Accessibility Rule) */
 *:focus-visible {
-    outline: 2px solid var(--swatch--dark-text);
+    outline: 3px solid var(--swatch--focus);
     outline-offset: 4px;
 }
 
@@ -1593,7 +1596,7 @@ html.scroll-smooth {
 }
 
 .service-card:has(.service-card-btn:focus-visible) {
-    outline: 2px solid var(--swatch--dark-text);
+    outline: 3px solid var(--swatch--focus);
     outline-offset: 4px;
 }
 
@@ -1646,7 +1649,7 @@ html.scroll-smooth {
 
 .modal-close:focus-visible,
 .accordion-close:focus-visible {
-    outline: 2px solid var(--swatch--dark-text);
+    outline: 3px solid var(--swatch--focus);
     outline-offset: 2px;
 }
 

@@ -65,8 +65,11 @@ mail client would. Replies go to the reply-to address set in the dashboard (defa
 ```bash
 npm run db:migrate:staging
 npm run deploy:staging
-npx wrangler secret put ADMIN_PASSWORD_HASH --env staging   # to change the staging password
+npm run set-password -- staging    # change the dashboard password and test the login in one step
 ```
+
+`npm run set-password -- production` does the same for the live site; add `--check` to only test a
+password without changing anything.
 
 ## Admin sessions
 
@@ -77,11 +80,55 @@ A login lasts 12 hours. It ends earlier when:
 - **`SESSION_SECRET` changes.** Do this if the secret itself may have leaked. Booking forms that are
   open at that moment fetch a new form timestamp on their own.
 
-## Going live – checklist
+## Going live
 
-1. Decide where production runs (Lisa's own Cloudflare account is recommended for GDPR – she is the controller).
-2. Create the production D1 with `--jurisdiction eu`, add an `env.production` block (copy of staging with `ENVIRONMENT: "production"`, `EMAIL_MODE: "smtp"`).
-3. Secrets: `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, `SMTP_USER`, `SMTP_PASSWORD` (netcup mailbox `termine@`).
-4. Hosting: either move the domain's DNS to Cloudflare and serve the whole site from the Worker, or keep netcup
-   for the site, run the API on a subdomain and set `ALLOWED_ORIGINS` + `data-api` on the `booking.js` script tag.
-5. Review/approve the Datenschutzerklärung text, sign the DPAs (Cloudflare, netcup).
+The live site runs entirely on Cloudflare: the `production` environment in `wrangler.jsonc` serves the
+website and the booking system on `www.psychotherapieberger.at` (the address without `www` redirects
+there). netcup keeps the mailboxes only. **Do not deploy `main` to the netcup web space**: netcup cannot
+run the booking system, and `icons.js`, `booking.js` and `booking.css` only exist in the built `.site/`.
+
+**Live since 2026-12-04.** The domain's nameservers are Cloudflare's (`alla`/`yoxall.ns.cloudflare.com`),
+the mailboxes stay at netcup, and steps 1–7 below are done. They are kept as a record and for a
+future move. Later deployments are just `npm run deploy:production`.
+
+When a file that is cached for a long time changes (`site.css`, `booking.css`, `booking.js`, `admin.js`,
+`admin.css`, `icons.js`), raise its `?v=` number in the HTML that loads it.
+
+1. **Cloudflare account (done).** The live site lives in the practice's own Cloudflare account (she is
+   the data controller); the developer is a member with the Administrator role. `wrangler.jsonc` pins
+   each environment to its account with `account_id`, so `--env production` always goes to the
+   practice account and development and the test site stay in the developer's account.
+2. **Add the domain to Cloudflare** (Free plan). Cloudflare imports the existing DNS records; compare
+   them with the full list at GoDaddy. The records that keep e-mail working must be there, all as
+   "DNS only" (grey cloud):
+   - `MX` `@` → `mail.psychotherapieberger.at` (priority 10) and `mx152d.netcup.net` (priority 50)
+   - `A` `mail` → `89.58.21.45`
+   - `TXT` `@` → `v=spf1 mx a include:_spf.webhosting.systems ~all`
+   - `CNAME` `key1._domainkey` → `key1._domainkey.webhosting.systems`, same for `key2._domainkey` (DKIM)
+   - `TXT` `_dmarc` → `v=DMARC1; p=quarantine; adkim=r; aspf=r; rua=mailto:dmarc_rua@onsecureserver.net;`
+   - `CNAME` `autoconfig` → `autoconfig.netcup.net`, plus the two other `TXT` records on `@`
+   - Keep `A`/`AAAA` for `@` and `www` pointing to netcup for now, so the old site stays up until step 6.
+3. **Switch the nameservers** at the registrar to the two Cloudflare nameservers and wait until
+   Cloudflare shows the domain as active. Send a test e-mail to and from `info@` afterwards.
+4. **Database (done 2026-12-04).** `lisa-berger-booking` exists in the practice account with
+   jurisdiction `eu`, its id is in `env.production.d1_databases`, and both migrations are applied
+   (`npm run db:migrate:production` for future ones). It starts with the default therapy forms and
+   rules; prices, e-mail texts, the weekly template and slots are set in the dashboard after going live.
+5. **Secrets:** the dashboard password with `npm run set-password -- production`; `SESSION_SECRET`
+   with `openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET --env production` (it must be
+   at least 32 characters); `SMTP_USER` and `SMTP_PASSWORD` (netcup mailbox `termine@`) with
+   `npx wrangler secret put <NAME> --env production`.
+6. **Deploy:** `npm run deploy:production`. Two things had to be done by hand in the dashboard first:
+   open "Workers & Pages" once (creates the account's `workers.dev` name, needed for the scheduled
+   jobs) and delete the `A`/`AAAA` records of `@` and `www` (a custom domain cannot take over
+   existing records). From this moment the new site is live; other resolvers follow within a day.
+7. **Check the live site:** home page without the test badge, one real booking with your own address
+   (confirmation e-mail, calendar file, manage link, cancellation), dashboard login, calendar feed.
+8. **Afterwards:**
+   - Remove the `a` from the SPF record (it would now authorise Cloudflare's addresses).
+   - Switch off the GitHub deployment of the netcup web space.
+   - If the domain moved to a different Cloudflare account: create a Web Analytics site there and
+     replace the beacon token at the end of `index.html`.
+   - Approve the Datenschutzerklärung text and make sure the processing agreements are in place
+     (Cloudflare DPA, netcup AV-Vertrag).
+   - Delete the old Firebase project `lisa-berger-webpage` and the `booking-dev` branch if unused.

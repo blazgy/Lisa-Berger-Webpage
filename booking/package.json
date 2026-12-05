@@ -10,7 +10,10 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:staging": "wrangler d1 migrations apply DB --remote --env staging",
     "deploy:staging": "npm run build:site && wrangler deploy --env staging",
-    "hash-password": "node scripts/hash-password.mjs"
+    "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production",
+    "deploy:production": "npm run build:site && wrangler deploy --env production",
+    "hash-password": "node scripts/hash-password.mjs",
+    "set-password": "node scripts/set-admin-password.mjs"
   },
   "dependencies": {
     "worker-mailer": "^1.3.1"

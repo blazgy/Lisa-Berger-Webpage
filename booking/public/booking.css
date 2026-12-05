@@ -56,7 +56,7 @@
 
 .booking-dialog-close:focus-visible,
 .back-btn:focus-visible {
-    outline: 2px solid var(--swatch--dark-text);
+    outline: 3px solid var(--swatch--focus);
     outline-offset: 3px;
 }
 
@@ -415,7 +415,7 @@
 }
 
 .booking-kind-toggle label:has(input:focus-visible) {
-    outline: 2px solid var(--swatch--dark-text);
+    outline: 3px solid var(--swatch--focus);
     outline-offset: 2px;
 }
 
@@ -510,7 +510,7 @@
 
 .booking-service-tab:focus-visible,
 .booking-next-free:focus-visible {
-    outline: 2px solid var(--swatch--dark-text);
+    outline: 3px solid var(--swatch--focus);
     outline-offset: 2px;
 }
 

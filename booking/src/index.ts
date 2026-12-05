@@ -41,6 +41,28 @@ function withSecurityHeaders(response: Response, env: Env): Response {
   return res;
 }
 
+/**
+ * The live site has one address (PUBLIC_BASE_URL: HTTPS, with "www").
+ * - Nothing is served over plain HTTP: every request is sent on to HTTPS.
+ * - Pages requested on another host of the Worker, e.g. the domain without "www", are redirected
+ *   to the main address so that search engines, cookies and e-mail links agree on one origin.
+ *   API calls keep their host.
+ */
+export function canonicalRedirect(request: Request, env: Env): Response | null {
+  if (env.ENVIRONMENT !== "production") return null;
+  const url = new URL(request.url);
+  const canonical = new URL(env.PUBLIC_BASE_URL);
+  const isRead = request.method === "GET" || request.method === "HEAD";
+  const isPage = isRead && !url.pathname.startsWith("/api/");
+  const insecure = url.protocol === "http:" && canonical.protocol === "https:";
+  const otherHost = isPage && url.host !== canonical.host;
+  if (!insecure && !otherHost) return null;
+  url.protocol = canonical.protocol;
+  if (isPage) url.host = canonical.host;
+  // 308 keeps the method and body of a non-GET request.
+  return Response.redirect(url.toString(), isRead ? 301 : 308);
+}
+
 /** Visible marker on every page of non-production environments. */
 class StagingBanner {
   constructor(private label: string) {}
@@ -132,6 +154,9 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    const redirect = canonicalRedirect(request, env);
+    if (redirect) return redirect;
 
     if (path.startsWith("/api/")) {
       const cors = path.startsWith("/api/admin/") ? {} : corsHeaders(request, env);

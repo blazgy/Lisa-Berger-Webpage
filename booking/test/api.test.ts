@@ -2,7 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashPassword, isAuthenticated } from "../src/auth";
-import { cleanup } from "../src/index";
+import { canonicalRedirect, cleanup } from "../src/index";
 import { createFormToken, MAX_FORM_AGE_MS } from "../src/spam";
 import { addDays, viennaDate, viennaTime } from "../src/time";
 
@@ -452,5 +452,35 @@ describe("security audit: booking volume", () => {
     expect(res.status).toBe(200);
     expect(((await res.json()) as { maxBookingsPerDay: number }).maxBookingsPerDay).toBe(1);
     expect((await book(second, { email: "other@example.at" })).status).toBe(429);
+  });
+});
+
+describe("production address", () => {
+  const prod = { ...env, ENVIRONMENT: "production" as const, PUBLIC_BASE_URL: "https://www.psychotherapieberger.at" };
+
+  it("redirects pages on other hosts to the www address", () => {
+    const res = canonicalRedirect(new Request("https://psychotherapieberger.at/termin.html?x=1"), prod);
+    expect(res!.status).toBe(301);
+    expect(res!.headers.get("location")).toBe("https://www.psychotherapieberger.at/termin.html?x=1");
+  });
+
+  it("leaves the www address, API calls and other environments alone", () => {
+    expect(canonicalRedirect(new Request("https://www.psychotherapieberger.at/"), prod)).toBeNull();
+    expect(canonicalRedirect(new Request("https://psychotherapieberger.at/api/config"), prod)).toBeNull();
+    expect(canonicalRedirect(new Request("https://psychotherapieberger.at/", { method: "POST" }), prod)).toBeNull();
+    expect(canonicalRedirect(new Request("https://example.test/"), env)).toBeNull();
+  });
+
+  it("never serves plain HTTP", () => {
+    const page = canonicalRedirect(new Request("http://www.psychotherapieberger.at/admin.html"), prod);
+    expect(page!.status).toBe(301);
+    expect(page!.headers.get("location")).toBe("https://www.psychotherapieberger.at/admin.html");
+    const bare = canonicalRedirect(new Request("http://psychotherapieberger.at/"), prod);
+    expect(bare!.headers.get("location")).toBe("https://www.psychotherapieberger.at/");
+    const api = canonicalRedirect(new Request("http://psychotherapieberger.at/api/bookings", { method: "POST" }), prod);
+    expect(api!.status).toBe(308);
+    expect(api!.headers.get("location")).toBe("https://psychotherapieberger.at/api/bookings");
+    // Local development over HTTP is untouched.
+    expect(canonicalRedirect(new Request("http://localhost:8787/"), env)).toBeNull();
   });
 });

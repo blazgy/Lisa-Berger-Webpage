@@ -2,6 +2,8 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Local development config (wrangler dev / vitest). Deployed environments are under "env".
   "name": "lisa-berger-booking-dev",
+  // Development and the test site (env.staging) live in the developer's Cloudflare account.
+  "account_id": "71246e7c1b12f090fb2d46a27564df03",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -73,6 +75,46 @@
         // Real sending via netcup, but only to the test recipients set in the dashboard.
         "EMAIL_MODE": "smtp",
         "PUBLIC_BASE_URL": "https://lisa-berger-booking-staging.blazgyoha.workers.dev",
+        "PRACTICE_EMAIL": "info@psychotherapieberger.at",
+        "MAIL_FROM": "termine@psychotherapieberger.at",
+        "SMTP_HOST": "mx152d.netcup.net",
+        "SMTP_PORT": "465",
+        "ALLOWED_ORIGINS": ""
+      }
+    },
+
+    // The live site. The Worker serves the whole website and the booking system on the practice
+    // domain, which must be a zone in the same Cloudflare account. See "Going live" in README.md.
+    "production": {
+      "name": "lisa-berger-booking",
+      // The practice's own Cloudflare account (the practice is the data controller).
+      "account_id": "3fc1c62baa50fbd88356151eaff7eefc",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [
+        { "pattern": "www.psychotherapieberger.at", "custom_domain": true },
+        // The address without "www" redirects to the one above (canonicalRedirect in src/index.ts).
+        { "pattern": "psychotherapieberger.at", "custom_domain": true }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "lisa-berger-booking",
+          // Created with: wrangler d1 create lisa-berger-booking --jurisdiction eu --env production
+          "database_id": "ee0c5ad7-ed51-4f42-ac98-0fdf569029c0",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        { "name": "BOOKING_LIMITER", "namespace_id": "4301", "simple": { "limit": 5, "period": 60 } },
+        { "name": "READ_LIMITER", "namespace_id": "4302", "simple": { "limit": 120, "period": 60 } },
+        { "name": "LOGIN_LIMITER", "namespace_id": "4303", "simple": { "limit": 5, "period": 60 } }
+      ],
+      "triggers": { "crons": ["15 3 * * *", "*/10 * * * *"] },
+      "vars": {
+        "ENVIRONMENT": "production",
+        "EMAIL_MODE": "smtp",
+        "PUBLIC_BASE_URL": "https://www.psychotherapieberger.at",
         "PRACTICE_EMAIL": "info@psychotherapieberger.at",
         "MAIL_FROM": "termine@psychotherapieberger.at",
         "SMTP_HOST": "mx152d.netcup.net",

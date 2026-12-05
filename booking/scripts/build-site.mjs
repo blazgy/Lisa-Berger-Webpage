@@ -12,7 +12,7 @@ const out = join(bookingDir, ".site");
 
 const ROOT_FILES = [
   "index.html",
-  "styles.css",
+  "site.css",
   "robots.txt",
   "sitemap.xml",
   "site.webmanifest",

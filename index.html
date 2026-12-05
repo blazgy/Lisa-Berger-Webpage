@@ -50,15 +50,15 @@
       "currenciesAccepted": "EUR",
       "address": {
         "@type": "PostalAddress",
-        "streetAddress": "Stadtplatz 36/25",
+        "streetAddress": "Unterstadtgries 1a/EG",
         "addressLocality": "Vöcklabruck",
         "postalCode": "4840",
         "addressCountry": "AT"
       },
       "geo": {
         "@type": "GeoCoordinates",
-        "latitude": 48.0084,
-        "longitude": 13.6559
+        "latitude": 48.0092,
+        "longitude": 13.6585
       },
       "areaServed": [
         {
@@ -214,8 +214,8 @@
     <!-- CSS Frameworks & Custom Styles -->
     <link rel="preload" href="fonts/lora-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="fonts/epilogue-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=1.5">
-    <link rel="stylesheet" href="booking.css?v=4">
+    <link rel="stylesheet" href="site.css?v=1">
+    <link rel="stylesheet" href="booking.css?v=5">
 </head>
 
 <body class="bg-off-white text-dark-text">
@@ -514,7 +514,7 @@
                                 </a>
 
                                 <!-- Address -->
-                                <a href="https://maps.app.goo.gl/tj1gyrMPY7TsGkqa8" target="_blank"
+                                <a href="https://www.google.com/maps/search/?api=1&amp;query=Unterstadtgries+1a%2C+4840+V%C3%B6cklabruck" target="_blank"
                                     rel="noopener noreferrer"
                                     class="rounded-3xl u-flex group glass-panel p-8 border-t-yellow transition-all hover-lift gap-lg-grid"
                                     data-align="center">
@@ -525,12 +525,12 @@
                                         <span
                                             class="u-text-style-small font-bold text-gray-500 uppercase tracking-wider mb-1 label-xs">Praxis</span>
                                         <span class="u-text-style-main u-weight-medium text-dark-text"
-                                            style="word-break: break-word; overflow-wrap: anywhere;">Stadtplatz 36/25,
+                                            style="word-break: break-word; overflow-wrap: anywhere;">Unterstadtgries 1a/EG,
                                             4840 Vöcklabruck</span>
                                         <span class="text-gray-500 mt-2"
                                             style="font-size: 0.85rem; line-height: 1.4; word-break: break-word; overflow-wrap: anywhere;">Die
-                                            Praxis befindet sich in der Galerie Burgstall im 3. Stock in den
-                                            Räumlichkeiten der Kleinstadtpraxis.</span>
+                                            Praxis befindet sich im Erdgeschoss, in den Räumlichkeiten der
+                                            Praxisgemeinschaft Vöcklapraxis.</span>
                                     </div>
                                     <div class="icon-circle glass-panel group-hover-scale z-10 text-dark-text icon-circle-sm group-hover-border-yellow transition-all"
                                         style="margin-left: auto;">
@@ -589,7 +589,8 @@
                                         Psychotherapeutin in Ausbildung unter Supervision</p>
 
                                     <p class="mb-4"><strong class="u-weight-bold text-dark-text">Praxisadresse:</strong><br>
-                                        Stadtplatz 36/25 (Galerie Burgstall, 3. Stock)<br>
+                                        Praxisgemeinschaft Vöcklapraxis<br>
+                                        Unterstadtgries 1a/EG<br>
                                         4840 Vöcklabruck</p>
                                 </div>
                                 <div>
@@ -658,13 +659,15 @@
                                         Davon unberührt bleibt die gesetzlich vorgeschriebene Dokumentation im Rahmen einer
                                         Psychotherapie, die getrennt von diesem Buchungssystem geführt wird.</p>
                                     <p class="mb-4"><strong class="u-weight-bold text-dark-text">Auftragsverarbeiter</strong><br>
-                                        Das Buchungssystem wird bei Cloudflare, Inc. (101 Townsend St., San Francisco, CA 94107,
-                                        USA) betrieben. Die Buchungsdaten werden in einer Datenbank gespeichert, die vertraglich
+                                        Diese Website und das Buchungssystem werden bei Cloudflare, Inc. (101 Townsend St., San
+                                        Francisco, CA 94107, USA) betrieben. Beim Aufruf der Website verarbeitet Cloudflare dafür
+                                        technisch notwendige Verbindungsdaten wie Ihre IP-Adresse (Art. 6 Abs. 1 lit. f DSGVO).
+                                        Die Buchungsdaten werden in einer Datenbank gespeichert, die technisch
                                         auf Rechenzentren in der Europäischen Union beschränkt ist. Bei der Übertragung über das
                                         weltweite Netzwerk von Cloudflare ist eine Verarbeitung außerhalb der EU nicht
                                         ausgeschlossen; Cloudflare ist nach dem EU-U.S. Data Privacy Framework zertifiziert, zudem
                                         wurden Standardvertragsklauseln vereinbart. Bestätigungs-, Erinnerungs- und Absage-E-Mails werden über
-                                        den E-Mail-Server meines Hosting-Anbieters netcup GmbH (Karlsruhe, Deutschland)
+                                        den E-Mail-Server meines E-Mail-Anbieters netcup GmbH (Karlsruhe, Deutschland)
                                         versendet. Mit beiden Anbietern besteht ein Vertrag zur Auftragsverarbeitung (Art. 28
                                         DSGVO).</p>
                                     <p class="mb-4"><strong class="u-weight-bold text-dark-text">Schutz vor Missbrauch</strong><br>
@@ -877,7 +880,7 @@
     </script>
     <!-- Icons (self-hosted Lucide subset) and online booking (Cloudflare Worker API, same origin) -->
     <script src="icons.js?v=1" defer></script>
-    <script src="booking.js?v=4" defer></script>
+    <script src="booking.js?v=5" defer></script>
     <!-- Cloudflare Web Analytics -->
     <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "175595f3d9af44c1b7a6c2ea6a5c6384"}'></script>
     <!-- End Cloudflare Web Analytics -->

@@ -11,7 +11,7 @@ export interface IcsEvent {
   sequence?: number;
 }
 
-export const PRACTICE_ADDRESS = "Stadtplatz 36/25, 4840 Vöcklabruck (Galerie Burgstall, 3. Stock)";
+export const PRACTICE_ADDRESS = "Praxisgemeinschaft Vöcklapraxis, Unterstadtgries 1a/EG, 4840 Vöcklabruck";
 
 function icsDate(ms: number): string {
   return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");

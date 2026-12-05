@@ -449,7 +449,7 @@
       h("strong", null, state.service.name), h("br"),
       `${formatDateLong(slot.date)}, ${slot.time} Uhr`, h("br"),
       `${state.service.durationMin} Minuten · ${state.service.priceEur} €`, h("br"),
-      "Praxis: Stadtplatz 36/25, 4840 Vöcklabruck",
+      "Praxis: Unterstadtgries 1a/EG, 4840 Vöcklabruck",
     );
     showError(els.formError, "");
     showStep(3);
@@ -512,7 +512,7 @@
       els.success.replaceChildren(
         h("strong", null, `${booking.service.name} · ${booking.sessionKind}`), h("br"),
         `${formatDateLong(booking.date)}, ${booking.time} Uhr`, h("br"),
-        "Stadtplatz 36/25, 4840 Vöcklabruck (Galerie Burgstall, 3. Stock)", h("br"), h("br"),
+        "Praxisgemeinschaft Vöcklapraxis, Unterstadtgries 1a/EG, 4840 Vöcklabruck", h("br"), h("br"),
         new Date(booking.cancelDeadline) > new Date()
           ? `Kostenfreie Online-Absage bis ${formatInstant(booking.cancelDeadline)}.`
           : "Da der Termin kurzfristig ist, ist eine kostenfreie Online-Absage nicht mehr möglich. Falls Sie verhindert sind, melden Sie sich bitte telefonisch oder per E-Mail.",

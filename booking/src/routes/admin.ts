@@ -1,4 +1,12 @@
-import { clearSessionCookie, createSessionCookie, isAuthenticated, requireSameOrigin, revokeSessions, verifyPassword } from "../auth";
+import {
+  clearSessionCookie,
+  createSessionCookie,
+  describeStoredHash,
+  isAuthenticated,
+  requireSameOrigin,
+  revokeSessions,
+  verifyPassword,
+} from "../auth";
 import {
   cancelBooking,
   createSlot,
@@ -47,6 +55,8 @@ export async function login(request: Request, env: Env): Promise<Response> {
   await enforceRateLimit(env.LOGIN_LIMITER, `login:${clientIp(request)}`);
   const { password } = await readJson<{ password?: unknown }>(request);
   if (typeof password !== "string" || password.length > 200 || !(await verifyPassword(password, env.ADMIN_PASSWORD_HASH))) {
+    // Helps tell a mistyped password from a wrongly stored secret. Logs no secret and nothing typed.
+    console.warn("Login rejected", describeStoredHash(env.ADMIN_PASSWORD_HASH));
     throw new HttpError(401, "Das Passwort ist nicht korrekt.", "bad_password");
   }
   return json({ ok: true }, 200, { "set-cookie": await createSessionCookie(env) });
