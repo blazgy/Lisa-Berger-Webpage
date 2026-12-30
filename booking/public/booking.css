@@ -160,9 +160,7 @@
 }
 
 .calendar-day-btn.unavailable {
-    background: 
-        linear-gradient(135deg, transparent 46%, rgba(156, 163, 175, 0.35) 48%, rgba(156, 163, 175, 0.35) 52%, transparent 54%),
-        rgba(243, 244, 246, 0.25) !important;
+    background: transparent !important;
     color: #9ca3af !important;
     border-color: rgba(229, 231, 235, 0.3) !important;
     cursor: not-allowed !important;
@@ -358,12 +356,15 @@
 .booking-dialog[open] {
     animation: dialogFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
  }
-\ No newline at end of file
 
 
 /* ========================================================= */
 /* Additions for the Cloudflare booking flow                 */
 /* ========================================================= */
+
+.type-card .icon-circle {
+    margin-inline: auto;
+}
 
 .type-card .type-card-meta {
     font-family: var(--font-family--heading);
@@ -422,7 +423,7 @@
 
 .form-hint {
     font-size: 0.8rem;
-    color: #6b7280;
+    color: #4b5563;
     line-height: 1.4;
 }
 
@@ -450,7 +451,7 @@
 }
 
 .text-red-500 {
-    color: #ef4444;
+    color: #b91c1c;
 }
 
 @media screen and (max-width: 600px) {

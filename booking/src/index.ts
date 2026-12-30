@@ -77,6 +77,19 @@ export function assetCacheControl(url: URL, contentType: string): string | null 
   return null;
 }
 
+/**
+ * Whether a file really is the version its address asks for. For a few seconds after a deployment,
+ * a Cloudflare server can still answer the new address with the old file (seen on 30 Dec 2026).
+ * Such an answer must not be kept, or that browser would show the old file for a year.
+ */
+export async function matchesVersion(url: URL, body: ArrayBuffer): Promise<boolean> {
+  const version = url.searchParams.get("v");
+  if (version === null) return true;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body));
+  const hash = [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return version.length === 10 && hash.startsWith(version);
+}
+
 /** Visible marker on every page of non-production environments. */
 class StagingBanner {
   constructor(private label: string) {}
@@ -181,7 +194,12 @@ export default {
     const contentType = response.headers.get("content-type") || "";
     // Not in local development, where files change without a new address.
     const cacheControl = env.ENVIRONMENT !== "development" && response.ok ? assetCacheControl(url, contentType) : null;
-    if (cacheControl) {
+    if (cacheControl && url.searchParams.has("v") && request.method === "GET") {
+      const body = await response.arrayBuffer();
+      const current = await matchesVersion(url, body);
+      response = new Response(body, response);
+      response.headers.set("cache-control", current ? cacheControl : "no-store");
+    } else if (cacheControl) {
       response = new Response(response.body, response);
       response.headers.set("cache-control", cacheControl);
     }

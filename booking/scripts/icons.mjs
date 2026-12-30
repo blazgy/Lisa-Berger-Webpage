@@ -10,7 +10,7 @@ import * as lucide from "lucide";
 export const ICON_NAMES = [
   // Home page and booking dialog
   "arrow-right", "arrow-left", "calendar", "calendar-check", "chevron-left", "chevron-right",
-  "mail", "phone", "map-pin", "x", "check",
+  "mail", "phone", "map-pin", "x", "check", "menu",
   // Therapy-form icons selectable in the dashboard (SERVICE_ICONS in admin.js)
   "user", "users", "puzzle", "baby", "heart", "heart-handshake", "smile", "leaf", "message-circle", "sparkles",
   // Dashboard

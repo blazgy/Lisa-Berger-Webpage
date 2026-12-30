@@ -232,12 +232,11 @@ function headerSafe(value: string): string {
 
 // Design "Persönlicher Brief": a letter on white paper – logo with place and date, Lora text,
 // a quiet list for the appointment details and an outlined button. Table-based, inline styles,
-// so it holds up in Gmail, Outlook and Apple Mail. Images load from the booking site.
+// so it holds up in Gmail, Outlook and Apple Mail. Images load from the booking site. The web fonts
+// are named but not loaded: a font request would tell Google when and where a client opens the e-mail.
 
 const FONT_HEAD = "Epilogue,'Helvetica Neue',Helvetica,Arial,sans-serif";
 const FONT_BODY = "Lora,Georgia,'Times New Roman',serif";
-const FONT_LINK =
-  '<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;500;600&family=Lora:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">';
 
 const assetUrl = (env: Env, path: string) => `${env.PUBLIC_BASE_URL.replace(/\/$/, "")}/email/${path}`;
 
@@ -248,7 +247,7 @@ const sentDate = (now: number) =>
 
 function layout(env: Env, heading: string, bodyHtml: string, footer: string, now = Date.now()): string {
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">${FONT_LINK}
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
 <style>
 body{margin:0;padding:0;background:#F2F2F0;-webkit-text-size-adjust:100%;}
 table{border-collapse:collapse;}

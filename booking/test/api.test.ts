@@ -2,7 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hashPassword, isAuthenticated } from "../src/auth";
-import { assetCacheControl, canonicalRedirect, cleanup } from "../src/index";
+import { assetCacheControl, canonicalRedirect, cleanup, matchesVersion } from "../src/index";
 import { PRACTICE_ADDRESS } from "../src/ics";
 import { createFormToken, MAX_FORM_AGE_MS } from "../src/spam";
 import { addDays, viennaDate, viennaTime } from "../src/time";
@@ -504,6 +504,23 @@ describe("browser caching of static files", () => {
     expect(cc("/", "text/html; charset=utf-8")).toBeNull();
     expect(cc("/?v=1", "text/html")).toBeNull();
     expect(cc("/booking.js", "text/javascript")).toBeNull();
+  });
+
+  it("recognises an old file served under a new address", async () => {
+    const html = await (await call("/")).text();
+    const [, version] = html.match(/icons\.js\?v=([0-9a-f]{10})/)!;
+    const body = await (await call(`/icons.js?v=${version}`)).arrayBuffer();
+    const at = (v: string) => new URL(`https://booking.test/icons.js?v=${v}`);
+    expect(await matchesVersion(at(version), body)).toBe(true);
+    expect(await matchesVersion(at("0123456789"), body)).toBe(false);
+    expect(await matchesVersion(at(""), body)).toBe(false);
+  });
+
+  it("offers the photos in several sizes, each with a content hash", async () => {
+    const html = await (await call("/")).text();
+    const entries = [...html.matchAll(/srcset="([^"]+)"/g)].flatMap((m) => m[1].split(", "));
+    expect(entries.length).toBeGreaterThan(5);
+    for (const entry of entries) expect(entry).toMatch(/^Lisa-Photo-\d(-\d+)?\.avif\?v=[0-9a-f]{10} \d+w$/);
   });
 
   it("gives every page asset a content hash at build time", async () => {

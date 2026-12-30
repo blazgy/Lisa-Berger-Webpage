@@ -1,6 +1,6 @@
 /*
  * Online-Terminbuchung – Praxis Lisa Berger
- * Opens from any element with [data-open-booking] (optionally data-service="<id>").
+ * Opens from any element with [data-open-booking] (optionally data-service="<id or name>").
  * Talks to the booking API of the same site.
  */
 (function () {
@@ -159,7 +159,7 @@
     // Step 3 – form
     els.summary = h("div", { class: "booking-details-box mb-6" });
     els.name = h("input", { type: "text", id: "bk-name", name: "name", required: true, maxlength: "100", autocomplete: "name", class: "form-input" });
-    els.nameHint = h("span", { class: "form-hint hidden", id: "bk-name-hint" }, "Bei Spieltherapie bitte den Namen der erziehungsberechtigten Person angeben.");
+    els.nameHint = h("span", { class: "form-hint hidden", id: "bk-name-hint" }, "Bei Terminen für Kinder bitte den Namen der erziehungsberechtigten Person angeben.");
     els.email = h("input", { type: "email", id: "bk-email", name: "email", required: true, maxlength: "254", autocomplete: "email", class: "form-input" });
     els.phone = h("input", { type: "tel", id: "bk-phone", name: "phone", maxlength: "40", autocomplete: "tel", class: "form-input", placeholder: "+43 …" });
     els.notes = h("textarea", { id: "bk-notes", name: "notes", rows: "3", maxlength: "1000", class: "form-input no-resize" });
@@ -167,6 +167,7 @@
     // Honeypot: hidden from people (and screen readers), filled in by simple bots.
     els.website = h("input", { type: "text", id: "bk-website", name: "website", tabindex: "-1", autocomplete: "off" });
     els.formError = h("div", { class: "booking-error hidden", role: "alert" });
+    els.cancelRule = h("p", { class: "form-hint m-0" });
     els.submit = h("button", { type: "submit", class: "button-primary booking-submit u-weight-medium mt-2 w-full", style: "padding: 0.8rem; border-radius: 9999px;" }, "Termin verbindlich buchen");
     const kind = (value, title, hint, checked) =>
       h("label", null, h("input", { type: "radio", name: "sessionKind", value, required: true, checked }), h("span", null, title), h("small", null, hint));
@@ -193,6 +194,7 @@
       h("div", { class: "booking-hp", "aria-hidden": "true" },
         h("label", { for: "bk-website" }, "Bitte dieses Feld leer lassen"), els.website),
       els.formError,
+      els.cancelRule,
       els.submit,
     );
 
@@ -216,6 +218,9 @@
           "Vielen Dank! Sie erhalten in Kürze eine Bestätigung per E-Mail – mit einem Link, über den Sie den Termin bei Bedarf absagen können."),
         els.success,
         h("button", { type: "button", class: "button-primary u-weight-medium", style: "padding: 0.6em 2em; border-radius: 9999px;", onclick: close }, "Schließen")),
+      // The privacy text of the page, shown inside the dialog so that nothing typed so far is lost
+      5: h("div", { class: "booking-step", "data-step": "5" },
+        backButton(3), els.privacy = h("div", { class: "u-text-style-small text-gray-600 leading-relaxed" }), backButton(3)),
     };
 
     dialog = h(
@@ -227,7 +232,8 @@
         Object.values(steps)),
     );
     dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) close(); // click on the backdrop
+      // Click on the backdrop. Not while the form is open: a slip of the finger should not end the booking.
+      if (e.target === dialog && !steps[3].classList.contains("active") && !steps[5].classList.contains("active")) close();
     });
     dialog.addEventListener("close", reset);
     document.body.append(dialog);
@@ -258,7 +264,7 @@
 
   // ------------------------------------------------------------------ flow
 
-  async function open(preselectServiceId) {
+  async function open(preselectService) {
     await stylesReady;
     if (!dialog) build();
     dialog.showModal();
@@ -267,7 +273,8 @@
       if (!state.config) state.config = await api("/api/config");
       state.services = await api("/api/services");
       renderServices();
-      const pre = preselectServiceId && state.services.find((s) => s.id === preselectServiceId);
+      const wanted = (preselectService || "").toLowerCase();
+      const pre = wanted && (state.services.find((s) => s.id === wanted) || state.services.find((s) => s.name.toLowerCase() === wanted));
       if (pre) selectService(pre);
     } catch (err) {
       els.step1Status.textContent = "Die Online-Buchung ist gerade nicht erreichbar. Bitte kontaktieren Sie mich per E-Mail oder Telefon.";
@@ -278,12 +285,13 @@
     if (dialog && dialog.open) dialog.close();
   }
 
+  /** Back to step 1. What was typed stays in the form for a second attempt, until a booking is made. */
   function reset() {
     state.service = state.slot = state.date = state.highlightSlotId = null;
     state.slots = [];
     els.nextFreeInfo.classList.add("hidden");
     state.submitting = false;
-    els.form.reset();
+    els.consent.checked = false;
     showError(els.formError, "");
     showError(els.step2Error, "");
     els.submit.disabled = false;
@@ -293,11 +301,22 @@
 
   function openPrivacy(e) {
     e.preventDefault();
-    close();
-    const btn = document.getElementById("datenschutz-btn");
-    const content = document.getElementById("datenschutz-content");
-    if (content && !content.classList.contains("active") && btn) btn.click();
-    else if (content) content.scrollIntoView({ behavior: scrollBehavior() });
+    if (!els.privacy.firstChild) {
+      const source = document.querySelector("#datenschutz-content .u-container");
+      els.privacy.append(h("h3", { class: "u-text-style-h4 u-weight-medium text-dark-text mb-4", tabindex: "-1" }, "Datenschutz"));
+      if (source) els.privacy.append(...[...source.children].filter((el) => el.id !== "datenschutz-title").map((el) => el.cloneNode(true)));
+    }
+    showStep(5);
+    els.privacy.firstChild.focus({ preventScroll: true });
+  }
+
+  /** The cancellation rule, visible before the binding booking. */
+  function cancelRuleText(slot) {
+    const hours = state.config.cancelWindowHours;
+    const billed = "Kurzfristige Absagen und versäumte Stunden werden in Rechnung gestellt.";
+    return new Date(slot.start).getTime() - hours * 3600e3 > Date.now()
+      ? `Bis ${hours} Stunden vor dem Termin können Sie kostenfrei absagen. ${billed}`
+      : `Dieser Termin beginnt in weniger als ${hours} Stunden und kann daher nicht mehr kostenfrei abgesagt werden. ${billed}`;
   }
 
   function renderServices() {
@@ -322,7 +341,7 @@
     els.nextFreeInfo.classList.add("hidden");
     els.step2Title.textContent = `${service.durationMin} Minuten · ${service.priceEur} €${service.description ? ` · ${service.description}` : ""}`;
     renderServiceTabs();
-    els.nameHint.classList.toggle("hidden", service.id !== "spieltherapie");
+    els.nameHint.classList.toggle("hidden", !/\bKind(er|ern)?\b/.test(`${service.name} ${service.description || ""}`));
     if (!steps[2].classList.contains("active")) showStep(2);
     await loadSlots();
   }
@@ -462,9 +481,10 @@
       `${state.service.durationMin} Minuten · ${state.service.priceEur} €`, h("br"),
       state.config.practiceAddress,
     );
+    els.cancelRule.textContent = cancelRuleText(slot);
     showError(els.formError, "");
     showStep(3);
-    els.name.focus();
+    els.form.querySelector("input:checked").focus({ preventScroll: true });
   }
 
   // ------------------------------------------------------------------ spam protection
@@ -528,6 +548,7 @@
           ? `Kostenfreie Online-Absage bis ${formatInstant(booking.cancelDeadline)}.`
           : "Da der Termin kurzfristig ist, ist eine kostenfreie Online-Absage nicht mehr möglich. Falls Sie verhindert sind, melden Sie sich bitte telefonisch oder per E-Mail.",
       );
+      els.form.reset();
       showStep(4);
     } catch (err) {
       showError(els.formError, err.message);
@@ -553,6 +574,9 @@
     const trigger = e.target.closest("[data-open-booking]");
     if (!trigger) return;
     e.preventDefault();
+    // A button inside a therapy pop-up: close that one first
+    const parent = trigger.closest("dialog");
+    if (parent) parent.close();
     open(trigger.getAttribute("data-service"));
   });
 })();

@@ -456,6 +456,8 @@ a {
 
 /* Buttons & Elements */
 .button-primary {
+    font-family: var(--font-family--heading);
+    font-size: var(--text-size--small);
     background-color: var(--swatch--sage);
     /* gray-900 */
     color: var(--swatch--dark-text);
@@ -519,6 +521,11 @@ a {
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
+.nav-logo img {
+    height: 40px;
+    width: auto;
+}
+
 /* CTA button inside the island */
 .nav-cta-btn {
     background-color: var(--swatch--sand);
@@ -558,6 +565,107 @@ a {
 .nav-link:hover {
     color: var(--swatch--dark-text);
     transform: translateY(-4px);
+}
+
+/* Phone and tablet menu: a button in the island opens the same links as on desktop */
+.nav-menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--swatch--dark-text);
+    cursor: pointer;
+}
+
+.nav-menu-btn:focus-visible,
+.nav-menu a:focus-visible {
+    outline: 3px solid var(--swatch--focus);
+    outline-offset: 2px;
+}
+
+.nav-menu-btn .lucide-x,
+.nav-menu-btn[aria-expanded="true"] .lucide-menu,
+.nav-menu {
+    display: none;
+}
+
+.nav-menu-btn[aria-expanded="true"] .lucide-x {
+    display: block;
+}
+
+@media (max-width: 991px) {
+    .nav-menu-btn {
+        display: flex;
+    }
+
+    .nav-cta-btn {
+        margin-left: auto;
+    }
+
+    .nav-menu.open {
+        display: grid;
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0;
+        min-width: 14rem;
+        padding: 0.5rem;
+        border: 1px solid var(--swatch--sage);
+        border-radius: 1.5rem;
+        background: var(--swatch--white);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+    }
+
+    .nav-menu a {
+        padding: 0.75rem 1rem;
+        border-radius: 1rem;
+        font-family: var(--font-family--heading);
+        font-size: 1rem;
+        font-weight: 500;
+    }
+
+    .nav-menu a:hover {
+        background: rgba(179, 218, 182, 0.25);
+    }
+
+    section[id] {
+        scroll-margin-top: 1.5rem;
+    }
+}
+
+/* Logo, booking button and menu button side by side on phones, down to 320px */
+@media (max-width: 430px) {
+    .nav-island {
+        gap: 0.25rem;
+    }
+
+    .nav-logo img {
+        height: 34px;
+    }
+
+    .nav-cta-btn {
+        padding-inline: 0.9em;
+        font-size: 0.8125rem;
+    }
+}
+
+@media (max-width: 350px) {
+    .nav-island {
+        gap: 0;
+        padding-inline: 0.5rem 0.25rem;
+    }
+
+    .nav-logo img {
+        height: 28px;
+    }
+
+    .nav-cta-btn {
+        padding-inline: 0.7em;
+    }
 }
 
 /* Specific Utilities translated */
@@ -1052,6 +1160,12 @@ html.scroll-smooth {
     max-height: calc(90vh - 2rem);
     overflow-y: auto;
     overscroll-behavior: contain;
+}
+
+.modal-booking-btn {
+    margin-top: 2rem;
+    max-width: 100%;
+    padding: 0.8rem 1.6rem;
 }
 
 /* ========================================================= */

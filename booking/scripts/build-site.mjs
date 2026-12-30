@@ -58,6 +58,12 @@ for (const page of readdirSync(out).filter((f) => f.endsWith(".html"))) {
       return existsSync(file) ? `${attr}="${ref}?v=${contentHash(file)}"` : match;
     },
   );
-  writeFileSync(join(out, page), html);
+  // Same for the photo sizes in srcset="photo-480.avif 480w, …"
+  writeFileSync(join(out, page), html.replace(/\bsrcset="([^"]+)"/g, (_, list) =>
+    `srcset="${list.split(",").map((entry) => {
+      const [ref, size] = entry.trim().split(/\s+/);
+      const file = join(out, ref); // a missing photo size stops the build
+      return `${ref}?v=${contentHash(file)} ${size}`;
+    }).join(", ")}"`));
 }
 console.log("Site built into", out);
